@@ -83,6 +83,10 @@ class AddTaskNotifier extends StateNotifier<AddTaskState> {
     state = state.copyWith(priority: priority);
   }
 
+  void updateHasReminder(bool hasRemainder) {
+    state = state.copyWith(hasReminder: hasRemainder);
+  }
+
   void toggleReminder() {
     state = state.copyWith(hasReminder: !state.hasReminder);
   }

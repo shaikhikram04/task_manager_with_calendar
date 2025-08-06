@@ -3,15 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/task_model.dart';
 import '../state_management/add_task_state.dart';
+import '../state_management/task_provider.dart';
 import '../utils/formatter.dart';
 import '../utils/helper_function.dart';
+import '../utils/notification_helper.dart';
 
 class AddTaskScreen extends ConsumerStatefulWidget {
   final DateTime selectedDate;
+  final Task? taskToEdit;
 
   const AddTaskScreen({
     super.key,
     required this.selectedDate,
+    this.taskToEdit,
   });
 
   @override
@@ -19,6 +23,7 @@ class AddTaskScreen extends ConsumerStatefulWidget {
 }
 
 class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProviderStateMixin {
+  bool get isEditing => widget.taskToEdit != null;
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
 
@@ -30,17 +35,44 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProvid
   @override
   void initState() {
     super.initState();
+    _initializeTaskData();
     _setupControllers();
     _setupAnimations();
   }
 
+  void _initializeTaskData() {
+    if (widget.taskToEdit != null) {
+      final task = widget.taskToEdit!;
+      _titleController.text = task.title;
+      _descriptionController.text = task.description;
+
+      // Initialize the state with existing task data after the build
+      Future.microtask(() {
+        if (!mounted) return;
+        final notifier = ref.read(addTaskProvider(widget.selectedDate).notifier);
+        notifier.updateTitle(task.title);
+        notifier.updateDescription(task.description);
+        notifier.updatePriority(task.priority);
+        notifier.updateHasReminder(task.hasReminder);
+        notifier.updateTime(task.time);
+        notifier.updateDate(task.date);
+      });
+    }
+  }
+
   void _setupControllers() {
     _titleController.addListener(() {
-      ref.read(addTaskProvider(widget.selectedDate).notifier).updateTitle(_titleController.text);
+      if (!mounted) return;
+      Future.microtask(() {
+        ref.read(addTaskProvider(widget.selectedDate).notifier).updateTitle(_titleController.text);
+      });
     });
 
     _descriptionController.addListener(() {
-      ref.read(addTaskProvider(widget.selectedDate).notifier).updateDescription(_descriptionController.text);
+      if (!mounted) return;
+      Future.microtask(() {
+        ref.read(addTaskProvider(widget.selectedDate).notifier).updateDescription(_descriptionController.text);
+      });
     });
   }
 
@@ -82,7 +114,8 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProvid
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Add Task', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 24)),
+        title: Text(isEditing ? 'Edit Task' : 'Add Task',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 24)),
         backgroundColor: Color(0xFF3B82F6),
         iconTheme: IconThemeData(color: Colors.white),
       ),
@@ -520,10 +553,10 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProvid
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.add_task_rounded, size: 20, color: Colors.white),
+                Icon(isEditing ? Icons.save_rounded : Icons.add_task_rounded, size: 20, color: Colors.white),
                 SizedBox(width: 8),
                 Text(
-                  'Create Task',
+                  isEditing ? 'Save Changes' : 'Create Task',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -608,27 +641,57 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProvid
     final taskState = ref.read(addTaskProvider(widget.selectedDate));
     if (taskState.isValid) {
       try {
-        // Create and store task using the createTask method
-        await ref.read(addTaskProvider(widget.selectedDate).notifier).createTask();
+        final notifier = ref.read(addTaskProvider(widget.selectedDate).notifier);
+
+        final updatedTask = Task(
+          id: widget.taskToEdit!.id,
+          title: taskState.title,
+          description: taskState.description,
+          date: taskState.selectedDate,
+          time: taskState.selectedTime,
+          priority: taskState.priority,
+          hasReminder: taskState.hasReminder,
+          isCompleted: widget.taskToEdit!.isCompleted,
+          createdAt: widget.taskToEdit!.createdAt,
+        );
+        if (isEditing) {
+          // Update existing task
+
+          await ref.read(tasksProvider.notifier).updateTask(updatedTask);
+
+          // Cancel old reminder and set new one if enabled
+          if (updatedTask.hasReminder) {
+            await NotificationHelper.cancelTaskReminder(widget.taskToEdit!);
+            await NotificationHelper.scheduleTaskReminder(updatedTask);
+          } else {
+            await NotificationHelper.cancelTaskReminder(widget.taskToEdit!);
+          }
+        } else {
+          // Create new task
+          await notifier.createTask();
+        }
 
         // Show success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 12),
-                Text('Task created successfully!'),
-              ],
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white),
+                  SizedBox(width: 12),
+                  Text(isEditing ? 'Task updated successfully!' : 'Task created successfully!'),
+                ],
+              ),
+              backgroundColor: Color(0xFF10B981),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
-            backgroundColor: Color(0xFF10B981),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
-        );
-        if (mounted) Navigator.pop(context);
+          );
+
+          Navigator.pop(context, isEditing ? updatedTask : null);
+        }
       } catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).clearSnackBars();

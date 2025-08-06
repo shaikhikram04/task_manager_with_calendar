@@ -1,13 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_manager_with_calendar/screens/home_screen.dart';
 
 import 'utils/notification_helper.dart';
 
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+
+// This function will be called when a notification is received while the app is in background
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse notificationResponse) {
+  print('Background notification tapped: ${notificationResponse.payload}');
+
+  // Extract task information from payload if needed
+  final payload = notificationResponse.payload;
+  if (payload != null && payload.startsWith('task_')) {
+    final taskId = payload.replaceFirst('task_', '');
+    print('Task notification tapped: $taskId');
+  }
+}
+
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await NotificationHelper.init();
-  runApp(ProviderScope(child: MyApp()));
+  try {
+    WidgetsFlutterBinding.ensureInitialized();
+
+    // Initialize notifications with background handler
+    await NotificationHelper.init();
+    // Check notification permissions on startup
+    final hasPermission = await NotificationHelper.checkPermissions();
+    if (!hasPermission) {
+      print('Notification permissions not granted');
+    }
+
+    runApp(ProviderScope(child: MyApp()));
+  } catch (e) {
+    print(e.toString());
+  }
 }
 
 class MyApp extends StatelessWidget {

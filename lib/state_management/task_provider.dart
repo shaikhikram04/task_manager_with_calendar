@@ -1,7 +1,7 @@
-// Providers
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_manager_with_calendar/database/task_database.dart';
 import 'package:task_manager_with_calendar/models/task_model.dart';
+import 'package:task_manager_with_calendar/utils/notification_helper.dart';
 
 class TasksNotifier extends StateNotifier<List<Task>> {
   final TaskDatabase _database = TaskDatabase();
@@ -24,6 +24,8 @@ class TasksNotifier extends StateNotifier<List<Task>> {
   Future<void> addTask(Task task) async {
     try {
       await _database.insertTask(task);
+      // Schedule notification for the new task
+      await NotificationHelper.scheduleTaskReminder(task);
       await _loadTasks(); // Reload tasks from database
     } catch (e) {
       print('Error adding task: $e');
@@ -33,6 +35,8 @@ class TasksNotifier extends StateNotifier<List<Task>> {
   Future<void> updateTask(Task updatedTask) async {
     try {
       await _database.updateTask(updatedTask);
+      // Update notification for the task
+      await NotificationHelper.updateTaskReminder(updatedTask);
       await _loadTasks(); // Reload tasks from database
     } catch (e) {
       print('Error updating task: $e');
@@ -47,6 +51,8 @@ class TasksNotifier extends StateNotifier<List<Task>> {
   Future<void> removeTask(Task task) async {
     try {
       await _database.deleteTask(task.createdAt);
+      // Cancel notification for the removed task
+      await NotificationHelper.cancelTaskReminder(task);
       await _loadTasks(); // Reload tasks from database
     } catch (e) {
       print('Error removing task: $e');
