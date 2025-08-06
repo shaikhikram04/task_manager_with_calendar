@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:task_manager_with_calendar/database/task_database.dart';
 import 'package:task_manager_with_calendar/models/task_model.dart';
+import 'package:task_manager_with_calendar/state_management/task_provider.dart';
 
 // State class for Add Task
 class AddTaskState {
@@ -46,7 +47,7 @@ class AddTaskState {
 
 // Notifier class for Add Task
 class AddTaskNotifier extends StateNotifier<AddTaskState> {
-  AddTaskNotifier(DateTime initialDate)
+  AddTaskNotifier(DateTime initialDate, this.ref)
       : super(AddTaskState(
           selectedDate: initialDate,
           selectedTime: TimeOfDay.now(),
@@ -54,6 +55,7 @@ class AddTaskNotifier extends StateNotifier<AddTaskState> {
 
   // Store the task in the database
   final db = TaskDatabase();
+  final Ref ref;
 
   void updateTitle(String title) {
     state = state.copyWith(
@@ -102,7 +104,7 @@ class AddTaskNotifier extends StateNotifier<AddTaskState> {
       createdAt: DateTime.now(),
     );
 
-    await db.insertTask(task);
+    ref.read(tasksProvider.notifier).addTask(task);
 
     return task;
   }
@@ -110,7 +112,7 @@ class AddTaskNotifier extends StateNotifier<AddTaskState> {
 
 // Providers
 final addTaskProvider = StateNotifierProvider.family<AddTaskNotifier, AddTaskState, DateTime>(
-  (ref, initialDate) => AddTaskNotifier(initialDate),
+  (ref, initialDate) => AddTaskNotifier(initialDate, ref),
 );
 
 // Form validation provider

@@ -49,6 +49,10 @@ class CalendarNotifier extends StateNotifier<CalendarState> {
     state = state.copyWith(isMonthView: !state.isMonthView);
   }
 
+  void updateVisibleMonth(DateTime month) {
+    state = state.copyWith(visibleMonth: DateTime(month.year, month.month, 1));
+  }
+
   void setMonthView(bool isMonth) {
     state = state.copyWith(isMonthView: isMonth);
   }

@@ -11,11 +11,12 @@ class TaskEmptyState extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          SizedBox(height: 32),
           Container(
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: Color(0xFF3B82F6).withValues(alpha:0.1),
+              color: Color(0xFF3B82F6).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -41,6 +42,7 @@ class TaskEmptyState extends StatelessWidget {
               color: Color(0xFF94A3B8),
             ),
           ),
+          SizedBox(height: 32),
         ],
       ),
     );
