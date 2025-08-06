@@ -643,19 +643,20 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProvid
       try {
         final notifier = ref.read(addTaskProvider(widget.selectedDate).notifier);
 
-        final updatedTask = Task(
-          id: widget.taskToEdit!.id,
-          title: taskState.title,
-          description: taskState.description,
-          date: taskState.selectedDate,
-          time: taskState.selectedTime,
-          priority: taskState.priority,
-          hasReminder: taskState.hasReminder,
-          isCompleted: widget.taskToEdit!.isCompleted,
-          createdAt: widget.taskToEdit!.createdAt,
-        );
+        Task? updatedTask;
         if (isEditing) {
           // Update existing task
+          updatedTask = Task(
+            id: widget.taskToEdit!.id,
+            title: taskState.title,
+            description: taskState.description,
+            date: taskState.selectedDate,
+            time: taskState.selectedTime,
+            priority: taskState.priority,
+            hasReminder: taskState.hasReminder,
+            isCompleted: widget.taskToEdit!.isCompleted,
+            createdAt: widget.taskToEdit!.createdAt,
+          );
 
           await ref.read(tasksProvider.notifier).updateTask(updatedTask);
 
@@ -690,7 +691,7 @@ class _AddTaskScreenState extends ConsumerState<AddTaskScreen> with TickerProvid
             ),
           );
 
-          Navigator.pop(context, isEditing ? updatedTask : null);
+          Navigator.pop(context, updatedTask);
         }
       } catch (e) {
         if (!mounted) return;

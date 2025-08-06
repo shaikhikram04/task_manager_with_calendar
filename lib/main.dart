@@ -24,16 +24,25 @@ void main() async {
   try {
     WidgetsFlutterBinding.ensureInitialized();
 
+    print('🚀 Starting app initialization...');
+
     // Initialize notifications with background handler
     await NotificationHelper.init();
+    print('✅ Notifications initialized');
+
     // Check notification permissions on startup
     final hasPermission = await NotificationHelper.checkPermissions();
-    if (!hasPermission) {
-      print('Notification permissions not granted');
+    if (hasPermission) {
+      print('✅ Notification permissions granted');
+    } else {
+      print('⚠️ Notification permissions not granted');
     }
 
+    print('🎯 Launching app...');
     runApp(ProviderScope(child: MyApp()));
   } catch (e) {
+    print('❌ Error during app initialization: $e');
+    print('Stack trace: $StackTrace');
     print(e.toString());
   }
 }
